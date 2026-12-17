@@ -15,12 +15,12 @@ Later files import these. Do not rename.
 `decode_access_token(token: str) -> dict`  (raises `ValueError` if invalid/expired)
 
 ## app/core/deps.py
-`get_current_user(token=Depends(oauth2_scheme), db=Depends(get_db)) -> User` — decodes token, loads the user from DB, requires `status == active`, else 401/403. Token URL for the scheme: `/api/v1/auth/login`.
+`bearer_scheme = HTTPBearer(auto_error=False)` — reads the `Authorization: Bearer <token>` header. (Do NOT use OAuth2PasswordBearer: login is JSON, and with HTTPBearer the `/docs` Authorize button lets you simply paste a token.)
+`get_current_user(credentials=Depends(bearer_scheme), db=Depends(get_db)) -> User` — missing/invalid/expired token => 401 `{"detail": "Not authenticated"}`; loads the user from the DB; user must have `status == active`, else 403 `{"detail": "Account not active"}`.
 `require_student(user=Depends(get_current_user)) -> User`
 `require_admin(user=Depends(get_current_user)) -> User`   (role admin OR master_admin)
 `require_master(user=Depends(get_current_user)) -> User`  (master_admin only)
 Wrong role => 403 `{"detail": "Not allowed"}`.
-Note: login is JSON (`LoginIn`), so `oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")` is used only to read the Bearer header.
 
 ## app/schemas/common.py
 `Page[T]` generic Pydantic model: `items: list[T]`, `total: int`, `page: int`, `page_size: int`.
